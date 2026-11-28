@@ -32,7 +32,7 @@ class Dictionary:
         new_el = Node(key, hash(key), value)
         cell_num = new_el.hashed % self.capacity
         deleted_cell = None
-        while True:
+        for _ in range(self.capacity):
             cell = self.hash_table[cell_num]
             if cell is None:
                 if deleted_cell is not None:
@@ -52,12 +52,15 @@ class Dictionary:
                 cell_num += 1
                 continue
             cell_num = 0
+        else:
+            if deleted_cell is not None:
+                self.hash_table[deleted_cell] = new_el
+                self.length += 1
+                self.resize_hash_table()
 
     def __getitem__(self, key: object) -> object:
         cell_num = hash(key) % self.capacity
-        attempt = 0
-        while attempt < len(self.hash_table):
-            attempt += 1
+        for _ in range(self.capacity):
             cell = self.hash_table[cell_num]
             if cell is not None and cell is not DELETED:
                 if cell.key == key and cell.hashed == hash(key):
@@ -70,10 +73,8 @@ class Dictionary:
 
     def __delitem__(self, key: object) -> None:
         cell_num = hash(key) % self.capacity
-        attempt = 0
         deleted = False
-        while attempt < len(self.hash_table):
-            attempt += 1
+        for _ in range(self.capacity):
             cell = self.hash_table[cell_num]
             if cell is None:
                 break
@@ -118,7 +119,7 @@ class Dictionary:
         self.__delitem__(key)
         return element_to_del
 
-    def update(self, second_dict: Dictionary) -> None:
+    def update(self, second_dict: "Dictionary") -> None:
         if not isinstance(second_dict, Dictionary):
             raise TypeError("The second dictionary is not a Dictionary!")
         for cell in second_dict.hash_table:

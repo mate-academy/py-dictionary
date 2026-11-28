@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-
+from typing import Callable, Any
 _MISSING = object()
 _DELETED = object()
 
@@ -29,7 +29,7 @@ class Dictionary:
                     self.__setitem__(cell.key, cell.value)
             del old_hash_table
 
-    def __setitem__(self, key: object, value: object) -> None:
+    def __setitem__(self, key: Callable, value: Any) -> None:
         new_el = Node(key, hash(key), value)
         cell_num = new_el.hashed % self.capacity
         deleted_cell = None
@@ -59,7 +59,7 @@ class Dictionary:
                 self.length += 1
                 self.resize_hash_table()
 
-    def __getitem__(self, key: object) -> object:
+    def __getitem__(self, key: Callable) -> Any:
         hash_key = hash(key)
         cell_num = hash_key % self.capacity
         for _ in range(self.capacity):
@@ -75,7 +75,7 @@ class Dictionary:
             cell_num = 0
         raise KeyError("The key is not found!")
 
-    def __delitem__(self, key: object) -> None:
+    def __delitem__(self, key: Callable) -> None:
         hash_key = hash(key)
         cell_num = hash_key % self.capacity
         deleted = False
@@ -108,13 +108,13 @@ class Dictionary:
         self.hash_table = [None] * self.capacity
         self.length = 0
 
-    def get(self, key: object, default: object = None) -> object:
+    def get(self, key: Callable, default: Any = None) -> Any:
         try:
             return self.__getitem__(key)
         except KeyError:
             return default
 
-    def pop(self, key: object, default: object = _MISSING) -> object:
+    def pop(self, key: Callable, default: Any = _MISSING) -> Any:
         try:
             element_to_del = self.__getitem__(key)
         except KeyError:

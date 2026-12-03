@@ -28,13 +28,13 @@ class Dictionary:
         if bucket is None:
             self.hash_table[index] = [_Node(key, key_hash, value)]
             self.length += 1
-            return
-        for node in bucket:
-            if node.hash == key_hash and node.key == key:
-                node.value = value
-                return
-        bucket.append(_Node(key, key_hash, value))
-        self.length += 1
+        else:
+            for node in bucket:
+                if node.hash == key_hash and node.key == key:
+                    node.value = value
+                    return
+            bucket.append(_Node(key, key_hash, value))
+            self.length += 1
         if self.length >= len(self.hash_table) * 0.75:
             self._resize()
 

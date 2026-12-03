@@ -59,8 +59,8 @@ class Dictionary:
         index = self._get_index(key_hash)
         bucket = self.hash_table[index]
         if bucket is None:
-            raise KeyError
+            raise KeyError(f"Key {key!r} not found")
         for node in bucket:
             if node.key == key and node.hash == key_hash:
                 return node.value
-        raise KeyError
+        raise KeyError(f"Key {key!r} not found")

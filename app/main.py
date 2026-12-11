@@ -14,7 +14,7 @@ class Dictionary:
 
     def __init__(self) -> None:
         self.capacity = self.INITIAL_CAPACITY
-        self.size = 0
+        self.length = 0
         self.table = [[] for _ in range(self.capacity)]
 
     def __setitem__(self, key: Any, value: Any) -> None:
@@ -28,8 +28,8 @@ class Dictionary:
                 return
 
         bucket.append(Node(key, hash_value, value))
-        self.size += 1
-        if self.size / self.capacity > self.LOAD_FACTOR:
+        self.length += 1
+        if self.length / self.capacity > self.LOAD_FACTOR:
             old_table = self.table
 
             self.capacity *= 2
@@ -52,11 +52,11 @@ class Dictionary:
         raise KeyError(key)
 
     def __len__(self) -> int:
-        return self.size
+        return self.length
 
     def clear(self) -> None:
         self.table = [[] for _ in range(self.capacity)]
-        self.size = 0
+        self.length = 0
 
     def __delitem__(self, key: Any) -> None:
         hash_value = hash(key)
@@ -65,7 +65,7 @@ class Dictionary:
         for i, node in enumerate(bucket):
             if node.hash == hash_value and node.key == key:
                 del bucket[i]
-                self.size -= 1
+                self.length -= 1
                 return
 
         raise KeyError(key)
@@ -76,7 +76,7 @@ class Dictionary:
         except KeyError:
             raise KeyError(key)
 
-    def pop(self, key: Any) -> Any:
+    def pop(self, key: Any, default: Any = None) -> Any:
         hash_value = hash(key)
         index = hash_value % self.capacity
         bucket = self.table[index]
@@ -84,9 +84,10 @@ class Dictionary:
             if node.hash == hash_value and node.key == key:
                 value = node.value
                 del bucket[i]
-                self.size -= 1
+                self.length -= 1
                 return value
-
+        if default is not None:
+            return default
         raise KeyError(key)
 
     def update(self, other: Any) -> None:
@@ -96,4 +97,4 @@ class Dictionary:
     def __iter__(self) -> Iterator[Any]:
         for bucket in self.table:
             for node in bucket:
-                yield node.key, node.value
+                yield node.key

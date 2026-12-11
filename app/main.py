@@ -1,6 +1,9 @@
 from typing import Any, Iterator
 
 
+_SENTINEL = object()
+
+
 class Node:
     def __init__(self, key: Any, hash_value: int, value: Any) -> None:
         self.key = key
@@ -70,11 +73,11 @@ class Dictionary:
 
         raise KeyError(key)
 
-    def get(self, key: Any) -> Any:
+    def get(self, key: Any, default: Any = None) -> Any:
         try:
             return self[key]
         except KeyError:
-            raise KeyError(key)
+            return default
 
     def pop(self, key: Any, default: Any = None) -> Any:
         hash_value = hash(key)
@@ -86,7 +89,7 @@ class Dictionary:
                 del bucket[i]
                 self.length -= 1
                 return value
-        if default is not None:
+        if default is not _SENTINEL:
             return default
         raise KeyError(key)
 

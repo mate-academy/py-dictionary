@@ -4,77 +4,75 @@ from typing import Any
 INITIAL_CAPACITY = 8
 LOAD_FACTOR = 2 / 3
 RESIZE_FACTOR = 2
+DELETED = object()
 
 
 class Dictionary:
     def __init__(self) -> None:
         self.capacity = INITIAL_CAPACITY
         self.length = 0
-        self.hash_table: list[list[Any] | None] = [None] * self.capacity
+        self.used = 0
+        self.hash_table: list[Any] = [None] * self.capacity
 
-    def _find_index(self, key: Hashable, key_hash: int) -> int:
+    def _lookup(self, key: Hashable, key_hash: int) -> int | None:
         index = key_hash % self.capacity
         while self.hash_table[index] is not None:
             node = self.hash_table[index]
-            if node[1] == key_hash and (node[0] is key or node[0] == key):
-                return index
+            if node is not DELETED and node[1] == key_hash:
+                if node[0] is key or node[0] == key:
+                    return index
             index = (index + 1) % self.capacity
-        return index
+        return None
 
     def _place_node(self, node: list[Any]) -> None:
         index = node[1] % self.capacity
-        while self.hash_table[index] is not None:
+        while self.hash_table[index] not in (None, DELETED):
             index = (index + 1) % self.capacity
+        if self.hash_table[index] is None:
+            self.used += 1
         self.hash_table[index] = node
 
-    def _fill_table(self, nodes: list[list[Any]]) -> None:
+    def _get_nodes(self) -> list[list[Any]]:
+        return [
+            node for node in self.hash_table
+            if node is not None and node is not DELETED
+        ]
+
+    def _rebuild(self) -> None:
+        nodes = self._get_nodes()
+        if self.length + 1 > self.capacity * LOAD_FACTOR:
+            self.capacity *= RESIZE_FACTOR
         self.hash_table = [None] * self.capacity
+        self.used = 0
         for node in nodes:
             self._place_node(node)
 
-    def _get_nodes(self) -> list[list[Any]]:
-        return [node for node in self.hash_table if node is not None]
-
-    def _resize(self) -> None:
-        nodes = self._get_nodes()
-        self.capacity *= RESIZE_FACTOR
-        self._fill_table(nodes)
-
     def __setitem__(self, key: Hashable, value: Any) -> None:
         key_hash = hash(key)
-        index = self._find_index(key, key_hash)
-        node = self.hash_table[index]
-        if node is not None:
-            node[2] = value
+        index = self._lookup(key, key_hash)
+        if index is not None:
+            self.hash_table[index][2] = value
             return
-        if self.length + 1 > self.capacity * LOAD_FACTOR:
-            self._resize()
-            index = self._find_index(key, key_hash)
-        self.hash_table[index] = [key, key_hash, value]
+        if self.used + 1 > self.capacity * LOAD_FACTOR:
+            self._rebuild()
+        self._place_node([key, key_hash, value])
         self.length += 1
 
     def __getitem__(self, key: Hashable) -> Any:
-        index = self._find_index(key, hash(key))
-        node = self.hash_table[index]
-        if node is None:
+        index = self._lookup(key, hash(key))
+        if index is None:
             raise KeyError(key)
-        return node[2]
+        return self.hash_table[index][2]
 
     def __len__(self) -> int:
         return self.length
 
     def __delitem__(self, key: Hashable) -> None:
-        index = self._find_index(key, hash(key))
-        if self.hash_table[index] is None:
+        index = self._lookup(key, hash(key))
+        if index is None:
             raise KeyError(key)
-        self.hash_table[index] = None
+        self.hash_table[index] = DELETED
         self.length -= 1
-        next_index = (index + 1) % self.capacity
-        while self.hash_table[next_index] is not None:
-            node = self.hash_table[next_index]
-            self.hash_table[next_index] = None
-            self._place_node(node)
-            next_index = (next_index + 1) % self.capacity
 
     def __iter__(self) -> Iterator[Hashable]:
         for node in self._get_nodes():
@@ -83,6 +81,7 @@ class Dictionary:
     def clear(self) -> None:
         self.capacity = INITIAL_CAPACITY
         self.length = 0
+        self.used = 0
         self.hash_table = [None] * self.capacity
 
     def get(self, key: Hashable, default: Any = None) -> Any:

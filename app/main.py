@@ -21,13 +21,16 @@ class Dictionary:
             index = (index + 1) % self.capacity
         return index
 
+    def _place_node(self, node: list[Any]) -> None:
+        index = node[1] % self.capacity
+        while self.hash_table[index] is not None:
+            index = (index + 1) % self.capacity
+        self.hash_table[index] = node
+
     def _fill_table(self, nodes: list[list[Any]]) -> None:
         self.hash_table = [None] * self.capacity
         for node in nodes:
-            index = node[1] % self.capacity
-            while self.hash_table[index] is not None:
-                index = (index + 1) % self.capacity
-            self.hash_table[index] = node
+            self._place_node(node)
 
     def _get_nodes(self) -> list[list[Any]]:
         return [node for node in self.hash_table if node is not None]
@@ -62,12 +65,16 @@ class Dictionary:
 
     def __delitem__(self, key: Hashable) -> None:
         index = self._find_index(key, hash(key))
-        removed = self.hash_table[index]
-        if removed is None:
+        if self.hash_table[index] is None:
             raise KeyError(key)
-        nodes = [node for node in self._get_nodes() if node is not removed]
-        self._fill_table(nodes)
+        self.hash_table[index] = None
         self.length -= 1
+        next_index = (index + 1) % self.capacity
+        while self.hash_table[next_index] is not None:
+            node = self.hash_table[next_index]
+            self.hash_table[next_index] = None
+            self._place_node(node)
+            next_index = (next_index + 1) % self.capacity
 
     def __iter__(self) -> Iterator[Hashable]:
         for node in self._get_nodes():

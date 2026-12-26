@@ -39,7 +39,8 @@ class Dictionary:
             else:
                 slot_found = False
                 next_index = index
-                while slot_found is False:
+                nr_probes = 0
+                while slot_found is False and nr_probes < self.capacity:
                     next_index = next_index + 1
                     if next_index == self.capacity:
                         next_index = 0
@@ -50,6 +51,7 @@ class Dictionary:
                     elif self.nodes[next_index].node_key == node.node_key:
                         slot_found = True
                         self.nodes[next_index] = node
+                    nr_probes += 1
 
     def __setitem__(self, key: any, value: any) -> None:
         if self.length > math.floor((2 / 3) * self.capacity):

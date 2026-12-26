@@ -14,12 +14,12 @@ class Node:
 
 
 class Dictionary:
-    def __init__(self):
+    def __init__(self) -> None:
         self.length = 0
         self.nodes = [None] * 8
         self.capacity = 8
 
-    def resize(self):
+    def resize(self) -> None:
         self.nodes.extend([None] * self.capacity)
         collected_nodes = []
         for position in range(self.capacity):
@@ -97,5 +97,5 @@ class Dictionary:
                         and node_at_index.node_key == key):
                     return node_at_index.node_value
 
-    def __len__(self):
+    def __len__(self) -> int:
         return self.length

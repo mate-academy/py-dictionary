@@ -89,7 +89,7 @@ class Dictionary:
             while True:
                 next_index = next_index + 1
                 if next_index == index:
-                    raise KeyError
+                    raise KeyError(f"{key} not found")
                 if next_index == self.capacity:
                     next_index = 0
                 node_at_index = self.nodes[next_index]

@@ -1,101 +1,113 @@
+from dataclasses import dataclass
 from typing import Any, Hashable, Iterator
+
+
+@dataclass
+class Node:
+    key: Hashable
+    hash: int
+    value: Any
 
 
 class Dictionary:
     def __init__(self) -> None:
         self._capacity = 8
         self._size = 0
-        self._keys: list[Any] = [None] * self._capacity
-        self._values: list[Any] = [None] * self._capacity
+        self._table: list[Node | None] = [None] * self._capacity
 
     def __len__(self) -> int:
         return self._size
 
-    def _index(self, key: Hashable) -> int:
-        return hash(key) % self._capacity
+    def _find(self, key: Hashable) -> int | None:
+        key_hash = hash(key)
+        index = key_hash % self._capacity
+        while self._table[index] is not None:
+            node = self._table[index]
+            if node.hash == key_hash and node.key == key:
+                return index
+            index = (index + 1) % self._capacity
+        return None
+
+    def _insert_node(self, node: Node) -> None:
+        index = node.hash % self._capacity
+        while self._table[index] is not None:
+            index = (index + 1) % self._capacity
+        self._table[index] = node
+        self._size += 1
 
     def _resize(self) -> None:
-        old_keys, old_values = self._keys, self._values
+        old_table = self._table
         self._capacity *= 2
-        self._keys = [None] * self._capacity
-        self._values = [None] * self._capacity
+        self._table = [None] * self._capacity
         self._size = 0
-        for key, value in zip(old_keys, old_values):
-            if key is not None:
-                self[key] = value
+        for node in old_table:
+            if node is not None:
+                self._insert_node(node)
 
     def __setitem__(self, key: Hashable, value: Any) -> None:
-        index = self._index(key)
-        while self._keys[index] is not None:
-            if self._keys[index] == key:
-                self._values[index] = value
-                return
-            index = (index + 1) % self._capacity
-        self._keys[index] = key
-        self._values[index] = value
-        self._size += 1
+        index = self._find(key)
+        if index is not None:
+            self._table[index].value = value
+            return
+        self._insert_node(Node(key, hash(key), value))
         if self._size / self._capacity > 2 / 3:
             self._resize()
 
     def __getitem__(self, key: Hashable) -> Any:
-        index = self._index(key)
-        while self._keys[index] is not None:
-            if self._keys[index] == key:
-                return self._values[index]
-            index = (index + 1) % self._capacity
-        raise KeyError(key)
+        index = self._find(key)
+        if index is None:
+            raise KeyError(key)
+        return self._table[index].value
 
     def __delitem__(self, key: Hashable) -> None:
-        items = [
-            (k, v) for k, v in self.items() if k != key
-        ]
-        if len(items) == self._size:
+        index = self._find(key)
+        if index is None:
             raise KeyError(key)
-        capacity = self._capacity
-        self._keys = [None] * capacity
-        self._values = [None] * capacity
-        self._size = 0
-        for k, v in items:
-            self[k] = v
+        self._table[index] = None
+        self._size -= 1
+        next_index = (index + 1) % self._capacity
+        while self._table[next_index] is not None:
+            node = self._table[next_index]
+            self._table[next_index] = None
+            self._size -= 1
+            self._insert_node(node)
+            next_index = (next_index + 1) % self._capacity
 
     def __contains__(self, key: Hashable) -> bool:
-        try:
-            self[key]
-        except KeyError:
-            return False
-        return True
+        return self._find(key) is not None
 
     def __iter__(self) -> Iterator[Any]:
         return iter(self.keys())
 
     def get(self, key: Hashable, default: Any = None) -> Any:
-        try:
-            return self[key]
-        except KeyError:
+        index = self._find(key)
+        if index is None:
             return default
+        return self._table[index].value
 
     def keys(self) -> list[Any]:
-        return [k for k in self._keys if k is not None]
+        return [
+            node.key for node in self._table if node is not None
+        ]
 
     def values(self) -> list[Any]:
         return [
-            v
-            for k, v in zip(self._keys, self._values)
-            if k is not None
+            node.value
+            for node in self._table
+            if node is not None
         ]
 
     def items(self) -> list[tuple[Any, Any]]:
         return [
-            (k, v)
-            for k, v in zip(self._keys, self._values)
-            if k is not None
+            (node.key, node.value)
+            for node in self._table
+            if node is not None
         ]
 
     def clear(self) -> None:
         self._capacity = 8
         self._size = 0
-        self._keys = [None] * self._capacity
-        self._values = [None] * self._capacity
+        self._table = [None] * self._capacity
 
     def update(self, other: Any) -> None:
         if hasattr(other, "items"):

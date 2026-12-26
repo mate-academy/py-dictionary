@@ -2,10 +2,15 @@ import math
 
 
 class Node:
-    def __init__(self, key, hash, value):
-        self.key = key
-        self.hash = hash
-        self.value = value
+    def __init__(
+            self,
+            node_key: any,
+            node_hash: int,
+            node_value: any
+    ) -> None:
+        self.node_key = node_key
+        self.node_hash = node_hash
+        self.node_value = node_value
 
 
 class Dictionary:
@@ -14,57 +19,83 @@ class Dictionary:
         self.nodes = [None] * 8
         self.capacity = 8
 
-    def __setitem__(self, key: any, value: any) -> None:
-
-        if self.length > math.floor((2 / 3) * self.capacity):
-
-            current_nodes = []
-            self.nodes.extend([None] * self.capacity)
-            for i in range(self.capacity):
-                if self.nodes[i] is not None:
-                    current_nodes.append(self.nodes[i])
-                    self.nodes[i] = None
-
-            self.capacity *= 2
-            self.length = 0
-
-            for node in current_nodes:
-                index = node.hash % self.capacity
-                if self.nodes[index] is None:
-                    self.nodes[index] = node
-                    self.length += 1
-                else:
-                    for i in range(self.capacity):
-                        if self.nodes[i] is None:
-                            self.nodes[i] = node
-                            break
-                    self.length += 1
-
-        hash_key = hash(key)
-        key_already_exists = False
-
-        for i in range(self.capacity):
-            if self.nodes[i] is not None and self.nodes[i].key == key:
-                key_already_exists = True
-                self.nodes[i] = Node(key, hash_key, value)
-
-        if key_already_exists is False:
-            index = hash_key % self.capacity
-            if self.nodes[index] is None:
-                self.nodes[index] = Node(key, hash_key, value)
+    def resize(self):
+        self.nodes.extend([None] * self.capacity)
+        collected_nodes = []
+        for position in range(self.capacity):
+            if self.nodes[position] is not None:
+                collected_nodes.append(self.nodes[position])
+                self.nodes[position] = None
+        self.capacity *= 2
+        self.length = 0
+        for node in collected_nodes:
+            index = node.node_hash % self.capacity
+            node_at_index = self.nodes[index]
+            if node_at_index is None:
+                self.nodes[index] = node
                 self.length += 1
+            elif (node_at_index.node_key == node.node_key):
+                self.nodes[index] = node
             else:
-                for i in range(self.capacity):
-                    if self.nodes[i] is None:
-                        self.nodes[i] = Node(key, hash_key, value)
-                        break
-                self.length += 1
+                slot_found = False
+                next_index = index
+                while slot_found is False:
+                    next_index = next_index + 1
+                    if next_index == self.capacity:
+                        next_index = 0
+                    if self.nodes[next_index] is None:
+                        slot_found = True
+                        self.nodes[next_index] = node
+                        self.length += 1
+                    elif self.nodes[next_index].node_key == node.node_key:
+                        slot_found = True
+                        self.nodes[next_index] = node
+
+    def __setitem__(self, key: any, value: any) -> None:
+        if self.length > math.floor((2 / 3) * self.capacity):
+            self.resize()
+        key_hash = hash(key)
+        index = key_hash % self.capacity
+        node_at_index = self.nodes[index]
+        if node_at_index is None:
+            self.nodes[index] = Node(key, key_hash, value)
+            self.length += 1
+        elif (node_at_index.node_key == key):
+            self.nodes[index] = Node(key, key_hash, value)
+        else:
+            slot_found = False
+            next_index = index
+            while slot_found is False:
+                next_index = next_index + 1
+                if next_index == self.capacity:
+                    next_index = 0
+                node_at_index = self.nodes[next_index]
+                if node_at_index is None:
+                    slot_found = True
+                    self.nodes[next_index] = Node(key, key_hash, value)
+                    self.length += 1
+                elif node_at_index.node_key == key:
+                    slot_found = True
+                    self.nodes[next_index] = Node(key, key_hash, value)
 
     def __getitem__(self, key: any) -> any:
-        for i in range(self.capacity):
-            if self.nodes[i] is not None and self.nodes[i].key == key:
-                return self.nodes[i].value
-        raise KeyError
+        key_hash = hash(key)
+        index = key_hash % self.capacity
+        node_at_index = self.nodes[index]
+        if (node_at_index is not None and node_at_index.node_key == key):
+            return node_at_index.node_value
+        else:
+            next_index = index
+            while True:
+                next_index = next_index + 1
+                if next_index == index:
+                    raise KeyError
+                if next_index == self.capacity:
+                    next_index = 0
+                node_at_index = self.nodes[next_index]
+                if (node_at_index is not None
+                        and node_at_index.node_key == key):
+                    return node_at_index.node_value
 
     def __len__(self):
         return self.length

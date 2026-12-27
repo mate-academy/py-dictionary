@@ -10,7 +10,7 @@ class Dictionary:
     def __setitem__(self, key: Any, value: Any) -> None:
         index = self._find_index_cell(key)
         if index is not None:
-            self.hash_table[index][0] = value
+            self.hash_table[index] = [value, key, self._get_hash(key)]
         else:
             self._add_new_cell(key, value)
 
@@ -49,7 +49,7 @@ class Dictionary:
         index = self._get_hash(key)
         while self.hash_table[index] is not None:
             index = (index + 1) % self.max_len
-        self.hash_table[index] = [value, key]
+        self.hash_table[index] = [value, key, self._get_hash(key)]
         self.length += 1
 
     def _add_new_cell(self, key: Any, value: Any) -> None:
@@ -71,6 +71,6 @@ class Dictionary:
     def _update_cell(self, key: Any, value: Any) -> None:
         index = self._find_index_cell(key)
         if index is not None:
-            self.hash_table[index][0] = value
+            self.hash_table[index] = [value, key, self._get_hash(key)]
         else:
             self._add_new_cell(key, value)

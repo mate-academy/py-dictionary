@@ -6,7 +6,7 @@ from typing import Any
 @dataclass
 class Node:
     key: Any
-    hash: int
+    key_hash: int
     value: Any
 
 
@@ -24,7 +24,7 @@ class Dictionary:
             if node is None:
                 return index
 
-            if node.hash == key_hash and (
+            if node.key_hash == key_hash and (
                 node.key is key or node.key == key
             ):
                 return index
@@ -37,7 +37,7 @@ class Dictionary:
 
         for node in old_table:
             if node is not None:
-                index = self._find_index(node.key, node.hash)
+                index = self._find_index(node.key, node.key_hash)
                 self.hash_table[index] = node
 
     def __setitem__(self, key: Any, value: Any) -> None:
